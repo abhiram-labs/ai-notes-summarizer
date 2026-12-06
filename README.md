@@ -47,7 +47,11 @@ Summary is returned to the frontend
 
 ## Project Structure
 
+## Project Structure
+
+```text
 ai-notes-summarizer/
+│
 ├── main.py
 ├── static/
 │   └── index.html
@@ -57,8 +61,9 @@ ai-notes-summarizer/
 ├── .env.example
 ├── .gitignore
 └── README.md
+```
 
-The SQLite database is created locally when the application is used and is not included in the Git repository.
+The SQLite database is created locally when the application runs and is not included in the Git repository.
 
 ## Running the Project Locally
 
