@@ -47,8 +47,6 @@ Summary is returned to the frontend
 
 ## Project Structure
 
-## Project Structure
-
 ```text
 ai-notes-summarizer/
 │
