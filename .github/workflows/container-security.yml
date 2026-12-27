@@ -10,6 +10,9 @@ jobs:
     name: Build and Scan Docker Image
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: write
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -43,3 +46,11 @@ jobs:
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
           trivyignores: .trivyignore
+
+      - name: Generate SBOM with Syft
+        uses: anchore/sbom-action@v0
+        with:
+          image: ai-notes-summarizer:ci
+          format: cyclonedx-json
+          output-file: sbom.json
+          artifact-name: ai-notes-summarizer-sbom
