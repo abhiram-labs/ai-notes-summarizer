@@ -39,3 +39,5 @@ jobs:
 
       - name: Run pytest
         run: pytest -v
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
