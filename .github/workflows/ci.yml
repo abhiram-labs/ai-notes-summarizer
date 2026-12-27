@@ -30,10 +30,10 @@ jobs:
         run: python -m pip install --no-cache-dir -r requirements-dev.txt
 
       - name: Ruff linting
-        uses: astral-sh/ruff-action@v3
+        uses: astral-sh/ruff-action@v4
 
       - name: Ruff formatting
-        uses: astral-sh/ruff-action@v3
+        uses: astral-sh/ruff-action@v4
         with:
           args: format --check
 
