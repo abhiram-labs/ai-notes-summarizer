@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    image: ai-notes-summarizer:local
+    env_file:
+      - .env
+    environment:
+            DATABASE_PATH: /app/data/summaries.db
+    ports:
+      - "9000:8000"
+    volumes:
+      - summarizer-data:/app/data
+
+volumes:
+  summarizer-data:
+    external: true       # reuse existing named volume instead of creating another one.
+    name: summarizer-data
