@@ -1,7 +1,11 @@
 name: Container Security Scan
 
 on:
-  push:
+  workflow_run:
+    workflows:
+      - CI Pipeline
+    types:
+      - completed
     branches:
       - devsecops-pipeline
 
@@ -15,8 +19,19 @@ jobs:
       packages: write   # allows GitHub Actions to publish Docker images to GHCR
 
     steps:
+      - name: Verify CI succeeded
+        if: >
+          github.event.workflow_run.conclusion != 'success' ||
+          github.event.workflow_run.head_branch != 'devsecops-pipeline' ||
+          github.event.workflow_run.head_repository.full_name != github.repository
+        run: |
+          echo "CI failed or the source branch/repository is not trusted."
+          exit 1
+
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Checkov IaC Security Scan
         uses: bridgecrewio/checkov-action@v12
