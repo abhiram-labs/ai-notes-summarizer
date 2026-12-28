@@ -21,15 +21,15 @@ flowchart TD
     C -->|No| X["Stop pipeline"]
     C -->|Yes| D["Container Security Scan"]
 
-    D --> E["Checkov Dockerfile Scan<br/>Non-blocking"]
-    E --> F["Build Docker Image"]
+    D --> E["Checkov Scan<br/>(Non-blocking)"]
+    E --> F["Build Image"]
     F --> G["Trivy Vulnerability Scan"]
     G --> H["Generate SBOM"]
     H --> I["Push Image to GHCR"]
 
     I --> J{"Security workflow successful?"}
     J -->|No| X
-    J -->|Yes| K["Deploy to AWS EC2"]
+    J -->|Yes| K["Deploy to EC2"]
 
     K --> L{"Health check passed?"}
     L -->|Yes| M["Deployment Successful"]
