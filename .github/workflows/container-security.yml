@@ -55,13 +55,15 @@ jobs:
         with:
           context: .
           push: false
-          tags: ghcr.io/${{ github.repository_owner }}/ai-notes-summarizer:latest
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/ai-notes-summarizer:latest
+            ghcr.io/${{ github.repository_owner }}/ai-notes-summarizer:${{ github.event.workflow_run.head_sha }}
           load: true
 
       - name: Trivy Image Scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ghcr.io/${{ github.repository_owner }}/ai-notes-summarizer:latest
+          image-ref: ghcr.io/${{ github.repository_owner }}/ai-notes-summarizer:${{ github.event.workflow_run.head_sha }}
           scan-type: image
           format: table
           exit-code: '1'
@@ -73,10 +75,12 @@ jobs:
       - name: Generate SBOM with Syft
         uses: anchore/sbom-action@v0
         with:
-          image: ghcr.io/${{ github.repository_owner }}/ai-notes-summarizer:latest
+          image: ghcr.io/${{ github.repository_owner }}/ai-notes-summarizer:${{ github.event.workflow_run.head_sha }}
           format: cyclonedx-json
           output-file: sbom.json
           artifact-name: ai-notes-summarizer-sbom
 
       - name: Push Docker image to GHCR
-        run: docker push ghcr.io/${{ github.repository_owner }}/ai-notes-summarizer:latest
+        run: |
+          docker push ghcr.io/${{ github.repository_owner }}/ai-notes-summarizer:latest
+          docker push ghcr.io/${{ github.repository_owner }}/ai-notes-summarizer:${{ github.event.workflow_run.head_sha }}
