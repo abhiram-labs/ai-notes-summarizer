@@ -1,3 +1,4 @@
+
 name: Deploy to EC2
 
 on:
@@ -20,12 +21,83 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
 
     steps:
-      - name: Deploy application
+      - name: Deploy with automatic rollback
+        env:
+          IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
         run: |
+
+          set -e
+
           cd /opt/ai-notes-summarizer
-          docker compose pull
-          docker compose up -d
-      
+
+          IMAGE="ghcr.io/abhiram-labs/ai-notes-summarizer"
+          ROLLBACK_TAG="rollback-${GITHUB_RUN_ID}"
+
+          echo "Saving previous image..."
+
+          PREVIOUS_IMAGE=$(docker inspect --format='{{.Image}}' ai-notes-summarizer)
+          docker tag "$PREVIOUS_IMAGE" "$IMAGE:$ROLLBACK_TAG"
+
+          rollback() {
+            echo "Deployment failed. Restoring previous image..."
+
+            if ! IMAGE_TAG="$ROLLBACK_TAG" docker compose up -d app; then
+              echo "Could not start the previous image."
+              exit 1
+            fi
+
+            for i in $(seq 1 30); do
+              RUNNING_IMAGE=$(docker inspect --format='{{.Image}}' ai-notes-summarizer 2>/dev/null || true)
+
+              if [ "$RUNNING_IMAGE" = "$PREVIOUS_IMAGE" ] && curl --fail --silent http://localhost:8000/ > /dev/null; then
+                echo "Rollback successful. Previous version is healthy."
+                exit 1
+              fi
+
+              sleep 5
+            done
+
+            echo "Rollback failed. Manual investigation required."
+            exit 1
+          }
+
+          echo "Deploying new image: $IMAGE_TAG"
+
+          if ! IMAGE_TAG="$IMAGE_TAG" docker compose pull app; then
+            rollback
+          fi
+
+          if ! IMAGE_TAG="$IMAGE_TAG" docker compose up -d app; then
+            rollback
+          fi
+
+          EXPECTED_IMAGE=$(docker image inspect "$IMAGE:$IMAGE_TAG" --format='{{.Id}}') || rollback
+
+          echo "Checking new deployment..."
+
+          HEALTHY=false
+
+          for i in $(seq 1 30); do
+            RUNNING_IMAGE=$(docker inspect --format='{{.Image}}' ai-notes-summarizer 2>/dev/null || true)
+
+            if [ "$RUNNING_IMAGE" = "$EXPECTED_IMAGE" ] && curl --fail --silent http://localhost:8000/ > /dev/null; then
+              HEALTHY=true
+              break
+            fi
+
+            echo "Waiting for new application... ($i/30)"
+            sleep 5
+          done
+
+          if [ "$HEALTHY" = true ]; then
+            echo "Deployment successful. New version is healthy."
+
+            docker image rm "$IMAGE:$ROLLBACK_TAG" || true
+          else
+            rollback
+          fi
+
+
       - name: ZAP DAST Scan
         uses: zaproxy/action-baseline@v0.15.0
         with:
