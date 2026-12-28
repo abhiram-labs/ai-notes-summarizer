@@ -11,6 +11,7 @@ from pydantic import BaseModel
 load_dotenv()
 
 api_key = os.getenv("GEMINI_API_KEY")
+DATABASE_PATH = os.getenv("DATABASE_PATH", "summaries.db")
 
 if not api_key:
     raise RuntimeError("GEMINI_API_KEY is not set")
@@ -18,10 +19,13 @@ if not api_key:
 client = genai.Client(api_key=api_key)
 
 app = FastAPI()
+
+
 def init_db():
-    connection = sqlite3.connect("summaries.db")
+    # connection = sqlite3.connect("/app/data/summaries.db")
+    connection = sqlite3.connect(DATABASE_PATH)
     cursor = connection.cursor()
-    
+
     cursor.execute("""
             CREATE TABLE IF NOT EXISTS summaries(
                id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -33,22 +37,27 @@ def init_db():
     connection.commit()
     connection.close()
 
+
 init_db()
+
 
 @app.get("/app")
 def frontend():
     return FileResponse("static/index.html")
 
+
 class SummarizeRequest(BaseModel):
     text: str
+
 
 @app.get("/")
 def home():
     return {"message": "AI Notes Summarizer API"}
 
+
 @app.post("/summarize")
 def summarize(request: SummarizeRequest):
-    response=client.models.generate_content(
+    response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents=f"""
         Summarize the following text in a short, clear paragraph.
@@ -58,33 +67,36 @@ def summarize(request: SummarizeRequest):
         {request.text}
         """,
     )
-    
+
     summary = response.text
-    connection = sqlite3.connect("summaries.db")
+    # connection = sqlite3.connect("/app/data/summaries.db")
+    connection = sqlite3.connect(DATABASE_PATH)
     cursor = connection.cursor()
-    
+
     cursor.execute(
         "INSERT INTO summaries (text, summary, created_at) VALUES (?, ?, ?)",
-        (request.text, summary, datetime.now().isoformat())
+        (request.text, summary, datetime.now().isoformat()),
     )
-    
+
     connection.commit()
     connection.close()
-    
+
     return {"summary": response.text}
+
 
 @app.get("/history")
 def history():
-    connection = sqlite3.connect("summaries.db")
+    # connection = sqlite3.connect("/app/data/summaries.db")
+    connection = sqlite3.connect(DATABASE_PATH)
     cursor = connection.cursor()
-    
+
     cursor.execute(
         "SELECT id, text, summary, created_at FROM summaries ORDER BY id DESC"
     )
-    
+
     rows = cursor.fetchall()
     connection.close()
-    
+
     return [
         {
             "id": row[0],

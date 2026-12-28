@@ -1,0 +1,3 @@
+# setuptools is not present in the final Docker image.
+# Verified through pip list, Python import and filesystem checks.
+CVE-2025-47273
