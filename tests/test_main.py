@@ -14,7 +14,10 @@ def test_home_endpoint():
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json() == {"message": "AI Notes Summarizer API"}
+    assert response.json() == {
+        "message": "AI Notes Summarizer API",
+        "version": "local",
+    }
 
 
 def test_frontend_endpoint():

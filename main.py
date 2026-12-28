@@ -12,6 +12,7 @@ load_dotenv()
 
 api_key = os.getenv("GEMINI_API_KEY")
 DATABASE_PATH = os.getenv("DATABASE_PATH", "summaries.db")
+APP_VERSION = os.getenv("APP_VERSION", "local")
 
 if not api_key:
     raise RuntimeError("GEMINI_API_KEY is not set")
@@ -52,7 +53,10 @@ class SummarizeRequest(BaseModel):
 
 @app.get("/")
 def home():
-    return {"message": "AI Notes Summarizer API"}
+    return {
+        "message": "AI Notes Summarizer API",
+        "version": APP_VERSION,
+    }
 
 
 @app.post("/summarize")
