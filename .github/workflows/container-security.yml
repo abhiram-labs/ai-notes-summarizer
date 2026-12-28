@@ -7,7 +7,7 @@ on:
     types:
       - completed
     branches:
-      - devsecops-pipeline
+      - main
 
 jobs:
   container-security:
@@ -22,7 +22,7 @@ jobs:
       - name: Verify CI succeeded
         if: >
           github.event.workflow_run.conclusion != 'success' ||
-          github.event.workflow_run.head_branch != 'devsecops-pipeline' ||
+          github.event.workflow_run.head_branch != 'main' ||
           github.event.workflow_run.head_repository.full_name != github.repository
         run: |
           echo "CI failed or the source branch/repository is not trusted."
