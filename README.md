@@ -16,22 +16,26 @@ The pipeline is implemented using GitHub Actions and deploys the containerized a
 
 ```mermaid
 flowchart TD
-    A[Developer pushes code to main] --> B[CI Pipeline]
-    B --> C{CI successful?}
-    C -->|No| X[Stop pipeline]
-    C -->|Yes| D[Container Security Scan]
-    D --> E[Checkov Dockerfile Scan]
-    E --> F[Build Docker Image]
-    F --> G[Trivy Image Scan]
-    G --> H[Generate SBOM with Syft]
-    H --> I[Push Image to GHCR]
-    I --> J{Security workflow successful?}
+    A["Push to main"] --> B["CI Pipeline"]
+    B --> C{"CI successful?"}
+    C -->|No| X["Stop pipeline"]
+    C -->|Yes| D["Container Security Scan"]
+
+    D --> E["Checkov Dockerfile Scan<br/>Non-blocking"]
+    E --> F["Build Docker Image"]
+    F --> G["Trivy Vulnerability Scan"]
+    G --> H["Generate SBOM"]
+    H --> I["Push Image to GHCR"]
+
+    I --> J{"Security workflow successful?"}
     J -->|No| X
-    J -->|Yes| K[Deploy to AWS EC2]
-    K --> L[Health Check]
-    L -->|Healthy| M[Deployment Successful]
-    L -->|Unhealthy| N[Automatic Rollback]
-    M --> O[OWASP ZAP DAST Scan]
+    J -->|Yes| K["Deploy to AWS EC2"]
+
+    K --> L{"Health check passed?"}
+    L -->|Yes| M["Deployment Successful"]
+    L -->|No| N["Automatic Rollback"]
+
+    M --> O["OWASP ZAP DAST Scan"]
 ```
 
 ## Pipeline Execution
@@ -103,7 +107,7 @@ The rollback test completed successfully, although the GitHub Actions job was ma
 | Security area | Tool | Purpose |
 |---|---|---|
 | Secret scanning | Gitleaks | Detects exposed secrets |
-| Infrastructure as Code security | Checkov | Checks Dockerfile security configurations |
+| Dockerfile security scanning | Checkov | Checks Dockerfile security configurations |
 | Container vulnerability scanning | Trivy | Scans OS packages and application libraries |
 | Software Bill of Materials | Syft | Generates a CycloneDX SBOM |
 | Dynamic Application Security Testing | OWASP ZAP | Performs a baseline scan against the deployed application |
@@ -168,7 +172,7 @@ The application runs inside a Docker container on EC2 and is exposed through por
 ## Project Structure
 
 ```text
-ai-notes-summarizer/
+ai-notes-summarizer-devsecops/
 ├── screenshots/
 │   ├── ci-pipeline.png
 │   ├── container-security.png
@@ -201,8 +205,8 @@ ai-notes-summarizer/
 Clone the repository:
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd ai-notes-summarizer
+git clone https://github.com/abhiram-labs/ai-notes-summarizer-devsecops.git
+cd ai-notes-summarizer-devsecops
 ```
 
 Create and activate a virtual environment:
