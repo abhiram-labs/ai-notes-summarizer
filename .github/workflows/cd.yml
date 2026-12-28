@@ -24,6 +24,7 @@ jobs:
       - name: Deploy with automatic rollback
         env:
           IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
+          FORCE_ROLLBACK_TEST: "true"
         run: |
 
           set -e
@@ -80,7 +81,8 @@ jobs:
           for i in $(seq 1 30); do
             RUNNING_IMAGE=$(docker inspect --format='{{.Image}}' ai-notes-summarizer 2>/dev/null || true)
 
-            if [ "$RUNNING_IMAGE" = "$EXPECTED_IMAGE" ] && curl --fail --silent http://localhost:8000/ > /dev/null; then
+            # if [ "$RUNNING_IMAGE" = "$EXPECTED_IMAGE" ] && curl --fail --silent http://localhost:8000/ > /dev/null; then
+            if [ "$RUNNING_IMAGE" = "$EXPECTED_IMAGE" ] && [ "${FORCE_ROLLBACK_TEST:-false}" != "true" ] && curl --fail --silent http://localhost:8000/ > /dev/null; then
               HEALTHY=true
               break
             fi
